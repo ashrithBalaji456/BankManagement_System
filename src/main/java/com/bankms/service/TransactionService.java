@@ -1,7 +1,5 @@
 package com.bankms.service;
 
-package com.bankms.service;
-
 import com.bankms.domain.Transaction;
 import com.bankms.dto.SummaryResponse;
 import com.bankms.dto.TransactionResponse;
@@ -50,7 +48,8 @@ public class TransactionService {
                 transaction.getType(),
                 transaction.getAmount(),
                 transaction.getBalanceAfter(),
-                transaction.getDescription()
+                transaction.getDescription(),
+                transaction.getCreatedAt()
         );
     }
 }

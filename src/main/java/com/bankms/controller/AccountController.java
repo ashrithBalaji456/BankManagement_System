@@ -7,12 +7,12 @@ import com.bankms.dto.OperationResponse;
 import com.bankms.dto.TransactionResponse;
 import com.bankms.service.AccountService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -26,26 +26,24 @@ public class AccountController {
     }
 
     @PostMapping
-    public ResponseEntity<OperationResponse> create(@Valid @ModelAttribute AccountRequest request) {
-        Account account = accountService.createAccount(request);
+    public ResponseEntity<OperationResponse> create(@Valid @ModelAttribute AccountRequest request, Authentication authentication) {
+        Account account = accountService.createAccount(request, authentication.getName());
         return ResponseEntity.ok(new OperationResponse(true, "Account created successfully", toResponse(account)));
     }
 
     @GetMapping("/{accNum}")
-    public ResponseEntity<AccountResponse> get(@PathVariable String accNum) {
-        Optional<Account> opt = accountService.findByAccountNumber(accNum);
-        return opt.map(account -> ResponseEntity.ok(toResponse(account)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<AccountResponse> get(@PathVariable String accNum, Authentication authentication) {
+        return ResponseEntity.ok(toResponse(accountService.getAccountForUser(accNum, authentication.getName())));
     }
 
     @GetMapping
-    public ResponseEntity<List<AccountResponse>> list() {
-        return ResponseEntity.ok(accountService.getAllAccounts().stream().map(this::toResponse).collect(Collectors.toList()));
+    public ResponseEntity<List<AccountResponse>> list(Authentication authentication) {
+        return ResponseEntity.ok(accountService.getAccountsForUser(authentication.getName()).stream().map(this::toResponse).collect(Collectors.toList()));
     }
 
     @GetMapping("/{accNum}/transactions")
-    public ResponseEntity<List<TransactionResponse>> getAccountTransactions(@PathVariable String accNum) {
-        return ResponseEntity.ok(accountService.getTransactionsByAccountNumber(accNum).stream()
+    public ResponseEntity<List<TransactionResponse>> getAccountTransactions(@PathVariable String accNum, Authentication authentication) {
+        return ResponseEntity.ok(accountService.getTransactionsByAccountNumber(accNum, authentication.getName()).stream()
                 .map(this::toTransactionResponse)
                 .collect(Collectors.toList()));
     }
@@ -68,7 +66,8 @@ public class AccountController {
                 tx.getType(),
                 tx.getAmount(),
                 tx.getBalanceAfter(),
-                tx.getDescription()
+                tx.getDescription(),
+                tx.getCreatedAt()
         );
     }
 }

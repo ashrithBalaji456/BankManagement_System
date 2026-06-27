@@ -13,8 +13,7 @@ public class AccountRequest {
     @NotBlank
     private String accountType;
 
-    @NotBlank
-    private String accountHolder;
+
 
     @NotBlank
     @Pattern(regexp = "\\d{4}", message = "PIN must be a 4-digit number")

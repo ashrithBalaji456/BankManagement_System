@@ -1,59 +1,149 @@
-# Advanced Bank Management System - Java Full Stack
 
-A full-stack banking project built with Core Java, an embedded Java HTTP server, and a browser-based dashboard. Running the Java main class starts the backend, serves the frontend, and opens the website. Users should perform all banking work from the website; every operation is saved by the Java backend data store.
+# Bank Management System
 
-## Features
+Spring Boot banking backend with a browser-based dashboard frontend (static UI).
 
-- Java main class starts the web app automatically
-- Frontend dashboard connected to Java backend APIs
-- Create Savings and Current accounts
-- Deposit, withdraw, and transfer money
-- Secure balance check and mini statement with PIN verification
-- Search accounts from the website
-- Download account statement CSV from the website
-- PINs are stored as SHA-256 hashes instead of plain text
-- Persistent data storage using Java serialization
-- Account freeze and unfreeze workflow
-- Search accounts by account number, holder name, or account type
-- Bank summary report with total balance and account counts
-- CSV statement export for individual accounts
-- Demo accounts are seeded on first run
-- Account and transaction dashboard
-- Professional GitHub-ready structure with CI compile check
+## Overview
 
-## Demo Accounts
+- Backend: Spring Boot 3.2 (Java 17), Spring Data JPA, Flyway migrations
+- Auth: JWT access tokens + refresh tokens
+- DB: PostgreSQL (Flyway applies schema automatically at startup)
+- Frontend: Single-file dashboard at `src/main/resources/static/index.html` that talks to `/api/*`
 
-| Account | Holder | Type | PIN |
-|---|---|---|---|
-| ACC1001 | Ravi Kumar | Savings | 1234 |
-| ACC1002 | Priya Sharma | Current | 5678 |
-| ACC1003 | Kiran Rao | Savings | 4321 |
+## Prerequisites
 
-## Project Structure
+- Java 17+ (JDK) installed and `java -version` on PATH
+- Maven (optional for builds/run) — see "Troubleshooting" if `mvn` is missing
+- PostgreSQL database available (local or remote)
 
-```text
-BankManagementSystem/
-|-- .github/
-|   `-- workflows/
-|       `-- java-ci.yml
-|-- src/
-|   |-- Account.java
-|   |-- Bank.java
-|   |-- BankData.java
-|   |-- BankDataStore.java
-|   |-- BankWebServer.java
-|   |-- BankManagementSystem.java
-|   `-- Transaction.java
-|-- ui/
-|   `-- index.html
-|-- HOW_TO_RUN.txt
-|-- README.md
-`-- .gitignore
+## Environment variables
+
+You can set environment variables (PowerShell examples):
+
+```powershell
+$env:DB_HOST = 'localhost'
+$env:DB_PORT = '5432'
+$env:DB_NAME = 'bankdb'
+$env:DB_USER = 'postgres'
+$env:DB_PASSWORD = 'password'
+$env:JWT_SECRET = 'replace-with-a-secure-value'
 ```
 
+Or edit `src/main/resources/application.yml` to embed connection values (not recommended for production).
 
-- `*.class`
-- `data/`
-- `exports/`
-- IDE metadata such as `.idea/`
+Notes:
+- `app.jwt.secret` must be a sufficiently long secret for HMAC signing.
+- `DB_PASSWORD` and `JWT_SECRET` are required outside the local profile; no production credentials are embedded in source.
+- Flyway migrations in `src/main/resources/db/migration` run automatically on app start.
+
+## Run the backend (development)
+
+Using Maven (recommended if available):
+
+```powershell
+# build
+mvn clean package
+
+# run the app (dev)
+mvn spring-boot:run '-Dspring-boot.run.profiles=local'
+```
+
+On this machine, Maven is also available from the local `.tools` folder:
+
+```powershell
+.\.tools\apache-maven-3.9.9\bin\mvn.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
+```
+
+Or use the helper script:
+
+```powershell
+.\run-local.ps1
+```
+
+The local profile seeds a development-only administrator: username `admin`, password `Admin@123`.
+
+If Maven is not available you can run the packaged jar (after `mvn clean package` on another machine):
+
+```powershell
+java -jar target/*.jar
+```
+
+When the app is running, the static dashboard is available at:
+
+- http://localhost:8080/
+
+API docs (OpenAPI / Swagger):
+
+- http://localhost:8080/swagger-ui/index.html
+
+Useful API endpoints:
+
+- `POST /api/auth/register` — register user (json: `username`, `email`, `password`)
+- `POST /api/auth/login` — login (json: `username`, `password`) → returns `accessToken` + `refreshToken`
+- `POST /api/auth/refresh` — refresh access token (json: `refreshToken`)
+- `GET /api/summary` — dashboard summary (requires Bearer token)
+- `GET /api/accounts` — list accounts (requires Bearer token)
+- `POST /api/deposit`, `/api/withdraw`, `/api/transfer` — operations (form urlencoded)
+
+## Frontend (built-in static dashboard)
+
+This repository includes a simple dashboard served by Spring Boot from `src/main/resources/static/index.html`.
+
+- After starting the backend, open `http://localhost:8080/` in your browser.
+- Use the **Auth** panel to register/login. The UI stores `accessToken` and `refreshToken` in `localStorage` and sends the `Authorization: Bearer <token>` header for protected requests.
+
+Optional: serve the static file locally for quick frontend-only testing (no backend integration):
+
+```powershell
+# From the repo root (Windows with python available)
+python -m http.server 8080 --directory src/main/resources/static
+# then open http://localhost:8080/index.html
+```
+
+## Database & Migrations
+
+- Flyway migration scripts live in `src/main/resources/db/migration` and apply automatically on app startup.
+- If you need to reset the DB for development, drop/recreate the database and let Flyway run on next startup.
+
+## Troubleshooting
+
+- `mvn` not found on Windows: install Maven or use an IDE (IntelliJ/Eclipse) that provides Maven integration. To install via Chocolatey:
+
+```powershell
+choco install maven -y
+```
+
+- Confirm Java version:
+
+```powershell
+java -version
+```
+
+- If Flyway fails, inspect logs for DB connection details and ensure env vars are correct.
+
+## Next steps / development
+
+- Add a modern React frontend (the repo currently ships a static dashboard). If you want, I can scaffold a `frontend/` React app and wire it to the backend.
+- Add automated tests and a CI workflow to run `mvn test` and build artifacts.
+
+## Quick checklist (copyable)
+
+```powershell
+# set env vars
+$env:DB_HOST='localhost'; $env:DB_PORT='5432'; $env:DB_NAME='bankdb'; $env:DB_USER='postgres'; $env:DB_PASSWORD='password'; $env:JWT_SECRET='replace-with-a-secure-value'
+
+# run
+mvn clean package
+mvn spring-boot:run '-Dspring-boot.run.profiles=local'
+# then open http://localhost:8080/
+```
+
+---
+
+If you want, I can now:
+
+- try running the app here and capture errors (I saw `mvn` was missing earlier), or
+- scaffold a React frontend and add API examples/Postman collection.
+
+Pick one and I'll proceed.
 

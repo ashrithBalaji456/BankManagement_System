@@ -7,7 +7,9 @@ import com.bankms.dto.RegisterRequest;
 import com.bankms.dto.RefreshTokenRequest;
 import com.bankms.dto.UserResponse;
 import com.bankms.service.AuthService;
+import com.bankms.service.AuditService;
 import com.bankms.service.JwtService;
+import com.bankms.service.NotificationService;
 import com.bankms.service.RefreshTokenService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,12 +26,18 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
 
-    public AuthController(AuthService authService, AuthenticationManager authenticationManager, JwtService jwtService, RefreshTokenService refreshTokenService) {
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager, JwtService jwtService,
+                          RefreshTokenService refreshTokenService, NotificationService notificationService,
+                          AuditService auditService) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.notificationService = notificationService;
+        this.auditService = auditService;
     }
 
     @PostMapping("/register")
@@ -46,7 +54,10 @@ public class AuthController {
         User user = authService.findByUsername(req.getUsername());
         String accessToken = jwtService.generateToken(req.getUsername());
         String refreshToken = refreshTokenService.create(user).getToken();
-        return ResponseEntity.ok(new AuthResponse(accessToken, refreshToken, user.getUsername()));
+        notificationService.createNotification(user, "Login Alert", "Successful login detected for your account.");
+        auditService.record(user, "LOGIN", "SUCCESS", "JWT issued");
+        return ResponseEntity.ok(new AuthResponse(accessToken, refreshToken, user.getUsername(),
+                user.getRoles().stream().map(role -> role.getName()).collect(java.util.stream.Collectors.toSet())));
     }
 
     @PostMapping("/refresh")
@@ -54,12 +65,14 @@ public class AuthController {
         var stored = refreshTokenService.validate(request.getRefreshToken());
         User user = stored.getUser();
         String accessToken = jwtService.generateToken(user.getUsername());
-        return ResponseEntity.ok(new AuthResponse(accessToken, request.getRefreshToken(), user.getUsername()));
+        return ResponseEntity.ok(new AuthResponse(accessToken, request.getRefreshToken(), user.getUsername(),
+                user.getRoles().stream().map(role -> role.getName()).collect(java.util.stream.Collectors.toSet())));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(@Valid @RequestBody RefreshTokenRequest request) {
         refreshTokenService.delete(request.getRefreshToken());
+        auditService.record(null, "LOGOUT", "SUCCESS", "Refresh token revoked");
         return ResponseEntity.ok(java.util.Map.of("message", "Logged out successfully"));
     }
 }

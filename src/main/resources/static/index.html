@@ -3,145 +3,359 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Advanced Bank Management System</title>
+  <title>Advanced Java Bank</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
-      --navy: #08172b;
-      --navy-2: #11284a;
-      --gold: #d6ae4f;
-      --cream: #f7f3eb;
-      --card: #ffffff;
-      --text: #132238;
-      --muted: #6d7684;
-      --success: #26764f;
-      --danger: #b63737;
-      --line: #e8e2d8;
+      --ink: #162033;
+      --muted: #697386;
+      --line: #dde3ec;
+      --panel: #ffffff;
+      --page: #f4f7fb;
+      --blue: #1c5f95;
+      --teal: #137b73;
+      --green: #26764f;
+      --red: #b03a48;
+      --amber: #b8831b;
+      --shadow: 0 14px 32px rgba(22, 32, 51, 0.08);
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Segoe UI", Arial, sans-serif;
-      background: var(--cream);
-      color: var(--text);
+      background: var(--page);
+      color: var(--ink);
     }
 
-    .layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
-    .sidebar { background: var(--navy); color: #fff; padding: 28px 22px; }
-    .brand { font-size: 22px; font-weight: 700; letter-spacing: 0.2px; }
-    .brand span { color: var(--gold); }
-    .tagline { color: rgba(255,255,255,0.65); margin: 8px 0 28px; font-size: 13px; }
-    .nav button {
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(320px, 0.9fr) minmax(420px, 1.1fr);
+      background:
+        linear-gradient(rgba(15, 41, 70, 0.82), rgba(15, 41, 70, 0.82)),
+        url("https://images.unsplash.com/photo-1601597111158-2fceff292cdc?auto=format&fit=crop&w=1500&q=80") center/cover;
+    }
+    .auth-copy {
+      color: #fff;
+      padding: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand { font-size: 30px; font-weight: 800; letter-spacing: 0; }
+    .brand small { display: block; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.72); margin-top: 8px; }
+    .auth-copy h1 { font-size: 42px; max-width: 620px; margin: 0; line-height: 1.08; letter-spacing: 0; }
+    .auth-copy p { max-width: 600px; color: rgba(255,255,255,0.78); font-size: 16px; line-height: 1.7; }
+    .auth-panel {
+      background: rgba(244, 247, 251, 0.96);
+      padding: 34px;
+      overflow: auto;
+    }
+    .auth-box {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .tabs, .nav, .segmented { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabs button, .nav button, .segmented button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .tabs button.active, .nav button.active, .segmented button.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 252px 1fr; }
+    aside {
+      background: #132033;
+      color: #fff;
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    aside .brand { font-size: 22px; }
+    aside .nav { margin-top: 26px; flex-direction: column; }
+    aside .nav button {
       width: 100%;
-      border: 0;
       background: transparent;
       color: rgba(255,255,255,0.72);
-      padding: 12px 14px;
-      margin-bottom: 8px;
+      border-color: transparent;
       text-align: left;
-      border-radius: 12px;
-      cursor: pointer;
-      font-size: 14px;
     }
-    .nav button.active, .nav button:hover { background: rgba(214,174,79,0.18); color: var(--gold); }
-    .server-note { margin-top: 28px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.72); font-size: 12px; line-height: 1.5; }
+    aside .nav button.active, aside .nav button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .session { margin-top: 24px; padding: 14px; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: rgba(255,255,255,0.78); font-size: 13px; }
 
-    main { padding: 28px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 28px; }
-    .subtitle { color: var(--muted); margin-top: 6px; }
+    main { padding: 26px; }
+    .topbar { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 20px; }
+    h1, h2, h3 { margin: 0; letter-spacing: 0; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; margin-bottom: 14px; }
+    h3 { font-size: 15px; margin-bottom: 10px; }
+    .subtle { color: var(--muted); margin-top: 6px; }
+
     .btn {
       border: 1px solid var(--line);
       background: #fff;
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 10px 13px;
+      font-weight: 700;
     }
-    .btn.primary { background: var(--gold); border-color: var(--gold); color: var(--navy); }
-    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-    .btn:hover { filter: brightness(0.97); }
+    .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn.danger { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn.ghost { background: transparent; color: inherit; }
 
-    .metrics { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .metric, .card {
-      background: var(--card);
+      background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 10px 28px rgba(8,23,43,0.06);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
     }
-    .metric { padding: 18px; }
-    .metric label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
-    .metric strong { display: block; margin-top: 8px; font-size: 25px; }
+    .metric { padding: 16px; }
+    .metric label { color: var(--muted); text-transform: uppercase; font-size: 11px; font-weight: 800; }
+    .metric strong { display: block; margin-top: 8px; font-size: 24px; }
+    .card { padding: 18px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(180px, 1fr)); gap: 12px; }
 
-    .grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
-    .card { padding: 20px; margin-bottom: 18px; }
-    .card h2 { margin: 0 0 16px; font-size: 18px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
-    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
-    tr:last-child td { border-bottom: 0; }
-    .badge { display: inline-flex; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .active-badge { background: #e5f4ec; color: var(--success); }
-    .frozen-badge { background: #f8e8e8; color: var(--danger); }
-    .credit { color: var(--success); font-weight: 700; }
-    .debit { color: var(--danger); font-weight: 700; }
-
-    form { display: grid; gap: 12px; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
-    .toolbar input { max-width: 360px; }
-    label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
-    input, select {
+    label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    input, select, textarea {
       width: 100%;
-      padding: 11px 12px;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      font-size: 14px;
-      color: var(--text);
+      border-radius: 6px;
+      padding: 10px 11px;
+      color: var(--ink);
       background: #fff;
     }
-    .hidden { display: none; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    textarea { min-height: 78px; resize: vertical; }
+    form { display: grid; gap: 12px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .badge { display: inline-flex; border-radius: 999px; padding: 4px 8px; font-size: 12px; font-weight: 800; }
+    .ok { background: #e5f4ec; color: var(--green); }
+    .bad { background: #f8e4e7; color: var(--red); }
+    .warn { background: #fff1d6; color: var(--amber); }
+    .credit { color: var(--green); font-weight: 800; }
+    .debit { color: var(--red); font-weight: 800; }
+    canvas { width: 100%; height: 210px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+
     .toast {
       position: fixed;
-      right: 24px;
-      bottom: 24px;
-      background: var(--navy);
+      right: 18px;
+      bottom: 18px;
+      background: #132033;
       color: #fff;
-      padding: 13px 18px;
-      border-left: 5px solid var(--gold);
-      border-radius: 12px;
+      border-left: 5px solid var(--teal);
+      border-radius: 8px;
+      padding: 13px 16px;
+      max-width: 440px;
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(10px);
       transition: 0.2s ease;
-      max-width: 420px;
+      z-index: 10;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
-    .toast.error { border-left-color: var(--danger); }
+    .toast.error { border-left-color: var(--red); }
 
-    @media (max-width: 950px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar { position: static; }
-      .metrics, .grid, .form-grid { grid-template-columns: 1fr; }
-      .topbar { align-items: flex-start; flex-direction: column; }
+    @media (max-width: 980px) {
+      .auth-shell, .app-shell, .grid, .metrics, .grid-3, .form-grid { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; }
+      main, .auth-copy, .auth-panel { padding: 20px; }
+      .auth-copy h1 { font-size: 32px; }
+      .topbar { flex-direction: column; }
+    }
+
+    /* Refined product theme */
+    :root {
+      --ink: #14211f;
+      --muted: #6d7774;
+      --line: #e3e9e6;
+      --page: #f4f7f5;
+      --blue: #174c42;
+      --teal: #c88742;
+      --green: #24745e;
+      --red: #b64952;
+      --amber: #a66b2d;
+      --shadow: 0 18px 50px rgba(22, 55, 48, 0.08);
+    }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { line-height: 1.5; background: radial-gradient(circle at 75% 0%, #e3eee9 0, transparent 28%), var(--page); }
+    button, input, select, textarea { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(200, 135, 66, .25);
+      outline-offset: 2px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #6b9c90; box-shadow: 0 0 0 4px rgba(23, 76, 66, .08); }
+    .auth-shell {
+      background:
+        linear-gradient(120deg, rgba(9, 42, 36, .94), rgba(15, 64, 55, .75)),
+        url("https://images.unsplash.com/photo-1601597111158-2fceff292cdc?auto=format&fit=crop&w=1800&q=85") center/cover;
+    }
+    .auth-copy, .auth-panel, .auth-box { min-width: 0; }
+    .auth-copy { padding: clamp(36px, 6vw, 82px); }
+    .auth-copy h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(42px, 5vw, 68px); letter-spacing: -.035em; }
+    .auth-copy p { font-size: 17px; max-width: 650px; }
+    .eyebrow { color: #e8c89f; font-size: 12px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 18px; }
+    .trust-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    .trust-row span { padding: 8px 11px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: rgba(255,255,255,.82); font-size: 12px; }
+    .auth-panel { display: grid; align-items: center; padding: clamp(24px, 5vw, 64px); background: rgba(244,247,245,.94); backdrop-filter: blur(18px); }
+    .auth-box { max-width: 680px; border: 0; border-radius: 22px; padding: clamp(24px, 4vw, 42px); box-shadow: 0 30px 80px rgba(6, 35, 30, .15); }
+    .auth-box h2 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 500; }
+    .tabs { background: #f2f5f3; border-radius: 12px; padding: 5px; }
+    .tabs button { flex: 1; border: 0; background: transparent; }
+    .tabs button.active { box-shadow: 0 6px 18px rgba(23,76,66,.18); }
+    .app-shell { grid-template-columns: 264px minmax(0, 1fr); }
+    aside { display: flex; flex-direction: column; background: linear-gradient(180deg, #123f37 0%, #0b2e29 100%); padding: 28px 18px; }
+    aside .brand { padding: 0 10px; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+    aside .brand::after { content: "DIGITAL BANKING"; display: block; margin-top: 7px; color: #d9b27f; font: 700 9px/1 "Segoe UI", sans-serif; letter-spacing: .2em; }
+    aside .nav { gap: 5px; }
+    aside .nav button { padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+    aside .nav button.active, aside .nav button:hover { background: rgba(255,255,255,.12); box-shadow: inset 3px 0 #d39a5c; }
+    .session { margin-top: auto; background: rgba(255,255,255,.06); border-radius: 12px; }
+    main { min-width: 0; padding: clamp(22px, 3vw, 42px); }
+    .topbar { align-items: center; margin-bottom: 28px; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 500; letter-spacing: -.025em; }
+    h2 { font-size: 17px; }
+    .btn { border-radius: 9px; padding: 10px 15px; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 7px 18px rgba(20,50,44,.12); }
+    .btn.primary { background: linear-gradient(135deg, #1b5b4e, #123f37); }
+    .btn.teal { background: #b87837; border-color: #b87837; }
+    .metrics { gap: 16px; }
+    .metric, .card { border-color: rgba(211,222,217,.9); border-radius: 16px; }
+    .metric { position: relative; overflow: hidden; padding: 20px; }
+    .metric::after { content: ""; position: absolute; width: 72px; height: 72px; right: -24px; top: -24px; border-radius: 50%; background: rgba(23,76,66,.07); }
+    .metric label { letter-spacing: .08em; }
+    .metric strong { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 28px; }
+    .card { padding: 22px; margin-bottom: 18px; }
+    .grid { gap: 18px; }
+    input, select, textarea { border-radius: 9px; padding: 11px 12px; }
+    table { min-width: 620px; }
+    th { letter-spacing: .06em; }
+    tbody tr:hover { background: #f7faf8; }
+    .badge { padding: 5px 9px; }
+    canvas { border: 0; background: linear-gradient(180deg, #fbfdfc, #f4f8f6); }
+    .toast { border: 0; border-left: 4px solid #d19a5d; border-radius: 12px; box-shadow: 0 18px 50px rgba(7,35,30,.25); }
+    .loading { opacity: .65; pointer-events: none; }
+    .loading::after { content: " ···"; letter-spacing: 2px; }
+
+    @media (max-width: 980px) {
+      .app-shell { display: block; }
+      aside { position: sticky; z-index: 5; top: 0; height: auto; padding: 14px 16px; }
+      aside .brand { font-size: 18px; }
+      aside .brand::after, .session { display: none; }
+      aside .nav { margin-top: 12px; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+      aside .nav button { width: auto; flex: 0 0 auto; }
+      aside .nav button.active { box-shadow: inset 0 -3px #d39a5c; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .auth-copy { min-height: 42vh; }
+      .auth-copy h1 { font-size: 38px; }
+      .auth-copy p { font-size: 15px; }
+      .trust-row span { font-size: 11px; }
+      .auth-panel, main { padding: 16px; }
+      .auth-box, .card { border-radius: 14px; padding: 18px; }
+      .metrics, .grid-3, .form-grid { grid-template-columns: 1fr; }
+      .topbar { flex-direction: row; align-items: center; }
+      h1 { font-size: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">Advanced <span>Java Bank</span></div>
-      <div class="tagline">Frontend and backend connected through the Java web server.</div>
+  <section id="authShell" class="auth-shell">
+    <div class="auth-copy">
+      <div class="brand">Advanced Java Bank<small>Secure digital banking portfolio system</small></div>
+      <div>
+        <div class="eyebrow">Banking, thoughtfully connected</div>
+        <h1>Customer onboarding and banking operations in one secure workspace.</h1>
+        <p>JWT authentication, BCrypt password security, account workflows, beneficiary controls, notification history, and admin audit visibility are connected through the Spring Boot backend.</p>
+        <div class="trust-row"><span>Protected access</span><span>Instant transfers</span><span>Clear audit history</span></div>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-box">
+        <div class="tabs" style="margin-bottom:18px;">
+          <button class="active" data-auth-tab="login">Login</button>
+          <button data-auth-tab="register">Register</button>
+        </div>
+
+        <form id="loginForm" data-auth-panel="login">
+          <h2>Login</h2>
+          <p class="subtle">Welcome back. Enter your credentials to continue.</p>
+          <label>Username <input name="username" required autocomplete="username" placeholder="Your username"></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+          <button class="btn primary">Login</button>
+        </form>
+
+        <form id="registerForm" class="hidden" data-auth-panel="register">
+          <h2>Customer Registration</h2>
+          <div class="form-grid">
+            <label>Full Name <input name="fullName" required></label>
+            <label>Date of Birth <input name="dateOfBirth" type="date" required></label>
+            <label>Gender <select name="gender" required><option>Female</option><option>Male</option><option>Other</option></select></label>
+            <label>Mobile Number <input name="mobileNumber" pattern="[6-9][0-9]{9}" required></label>
+            <label>Email Address <input name="email" type="email" required></label>
+            <label>Username <input name="username" required></label>
+            <label>Aadhaar Number <input name="aadhaarNumber" pattern="[0-9]{12}" required></label>
+            <label>PAN Number <input name="panNumber" pattern="[A-Z]{5}[0-9]{4}[A-Z]" required></label>
+            <label>City <input name="city" required></label>
+            <label>State <input name="state" required></label>
+            <label>PIN Code <input name="pinCode" pattern="[0-9]{6}" required></label>
+            <label>Country <input name="country" value="India" required></label>
+            <label>Password <input name="password" type="password" minlength="8" required></label>
+            <label>Confirm Password <input name="confirmPassword" type="password" minlength="8" required></label>
+            <label>Security Question <input name="securityQuestion" required></label>
+            <label>Security Answer <input name="securityAnswer" required></label>
+          </div>
+          <label>Address <textarea name="address" required></textarea></label>
+          <button class="btn primary">Create Customer Profile</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="appShell" class="app-shell hidden">
+    <aside>
+      <div class="brand">Advanced Java Bank</div>
       <nav class="nav">
         <button class="active" data-panel="dashboard">Dashboard</button>
         <button data-panel="accounts">Accounts</button>
-        <button data-panel="transactions">Transactions</button>
-        <button data-panel="operations">Operations</button>
-        <button data-panel="auth">Auth</button>
+        <button data-panel="transfer">Transfers</button>
+        <button data-panel="statements">Statements</button>
+        <button data-panel="profile">Profile</button>
+        <button data-panel="notifications">Notifications</button>
+        <button data-panel="admin" data-admin-only>Admin</button>
       </nav>
-      <div class="server-note">
-        Use this website for banking operations. Every action is persisted by the Spring Boot backend and served from <strong>/api</strong>.
+      <div class="session">
+        <div id="sessionUser">Signed in</div>
+        <button class="btn ghost" id="logoutBtn" style="margin-top:12px;">Logout</button>
       </div>
     </aside>
 
@@ -149,527 +363,650 @@
       <div class="topbar">
         <div>
           <h1 id="pageTitle">Dashboard</h1>
-          <div class="subtitle">Live data loaded from the Java backend API.</div>
+          <div class="subtle" id="pageSubtitle">Secure customer banking workspace</div>
         </div>
-        <button class="btn primary" id="refreshBtn">Refresh Data</button>
+        <div class="actions">
+          <button class="btn" id="refreshBtn">Refresh</button>
+        </div>
       </div>
 
       <section class="metrics">
         <div class="metric"><label>Total Accounts</label><strong id="mAccounts">0</strong></div>
-        <div class="metric"><label>Total Balance</label><strong id="mBalance">Rs. 0</strong></div>
+        <div class="metric"><label>Current Balance</label><strong id="mBalance">Rs. 0</strong></div>
         <div class="metric"><label>Transactions</label><strong id="mTransactions">0</strong></div>
         <div class="metric"><label>Frozen Accounts</label><strong id="mFrozen">0</strong></div>
       </section>
 
-      <section class="panel" id="dashboard">
+      <section id="dashboard" class="panel">
         <div class="grid">
           <div class="card">
-            <h2>Recent Accounts</h2>
-            <table>
-              <thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>Balance</th><th>Status</th></tr></thead>
-              <tbody id="dashboardAccounts"></tbody>
-            </table>
+            <h2>Transaction Trends</h2>
+            <canvas id="trendChart" width="900" height="280"></canvas>
           </div>
           <div class="card">
             <h2>Recent Transactions</h2>
-            <table>
-              <thead><tr><th>Type</th><th>Account</th><th>Amount</th></tr></thead>
-              <tbody id="dashboardTransactions"></tbody>
-            </table>
+            <table><thead><tr><th>Type</th><th>Account</th><th>Amount</th></tr></thead><tbody id="recentTx"></tbody></table>
           </div>
         </div>
-      </section>
-
-      <section class="panel hidden" id="accounts">
         <div class="card">
-          <div class="toolbar">
-            <h2 style="margin:0;">All Accounts</h2>
-            <input id="accountSearch" placeholder="Search by account, holder, or type">
-          </div>
-          <table>
-            <thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="accountsTable"></tbody>
-          </table>
+          <h2>Accounts Snapshot</h2>
+          <table><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>Balance</th><th>Status</th></tr></thead><tbody id="dashboardAccounts"></tbody></table>
         </div>
       </section>
 
-      <section class="panel hidden" id="transactions">
-        <div class="card">
-          <h2>Transaction History</h2>
-          <table>
-            <thead><tr><th>ID</th><th>Account</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Description</th></tr></thead>
-            <tbody id="transactionsTable"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="panel hidden" id="operations">
+      <section id="accounts" class="panel hidden">
         <div class="grid">
-          <div>
-            <div class="card">
-              <h2>Create Account</h2>
-              <form id="createForm">
-                <div class="form-grid">
-                  <label>Holder Name <input name="accountHolder" required minlength="3" placeholder="Ravi Kumar"></label>
-                  <label>Account Type <select name="accountType"><option>Savings</option><option>Current</option></select></label>
-                  <label>Initial Deposit <input name="initialDeposit" type="number" min="500" step="0.01" required placeholder="5000"></label>
-                  <label>4-Digit PIN <input name="pin" type="password" pattern="[0-9]{4}" maxlength="4" required placeholder="1234"></label>
-                </div>
-                <button class="btn primary">Create Account</button>
-              </form>
-            </div>
-
-            <div class="card">
-              <h2>Money Operations</h2>
-              <div class="actions">
-                <button class="btn primary" data-operation="deposit">Deposit</button>
-                <button class="btn" data-operation="withdraw">Withdraw</button>
-                <button class="btn" data-operation="transfer">Transfer</button>
+          <div class="card">
+            <h2>Account Creation</h2>
+            <form id="createAccountForm">
+              <div class="form-grid">
+                <label>Account Type <select name="accountType"><option value="SAVINGS">Savings Account</option><option value="CURRENT">Current Account</option><option value="FIXED_DEPOSIT">Fixed Deposit Account</option></select></label>
+                <label>Initial Deposit <input name="initialDeposit" type="number" min="500" step="0.01" required></label>
+                <label>4-Digit PIN <input name="pin" type="password" pattern="[0-9]{4}" maxlength="4" required></label>
               </div>
-              <form id="operationForm" style="margin-top:16px;">
-                <input type="hidden" name="mode" value="deposit">
-                <div class="form-grid">
-                  <label id="fromLabel">Account Number <input name="accountNumber" placeholder="ACC1001"></label>
-                  <label id="toLabel" class="hidden">To Account <input name="toAccount" placeholder="ACC1002"></label>
-                  <label id="pinLabel" class="hidden">PIN <input name="pin" type="password" maxlength="4" placeholder="1234"></label>
-                  <label>Amount <input name="amount" type="number" min="1" step="0.01" required placeholder="1000"></label>
-                </div>
-                <button class="btn primary" id="operationSubmit">Deposit Money</button>
-              </form>
-            </div>
+              <button class="btn primary">Create Account</button>
+            </form>
           </div>
+          <div class="card">
+            <h2>Money Operations</h2>
+            <div class="segmented" style="margin-bottom:12px;">
+              <button class="active" data-mode="deposit">Deposit</button>
+              <button data-mode="withdraw">Withdraw</button>
+            </div>
+            <form id="moneyForm">
+              <input type="hidden" name="mode" value="deposit">
+              <label>Account <select name="accountNumber" required></select></label>
+              <label>Amount <input name="amount" type="number" min="1" step="0.01" required></label>
+              <label id="moneyPinWrap" class="hidden">PIN <input name="pin" type="password" pattern="[0-9]{4}" maxlength="4"></label>
+              <button class="btn primary" id="moneySubmit">Deposit Money</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Accounts</h2>
+          <table><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>Balance</th><th>Status</th></tr></thead><tbody id="accountsTable"></tbody></table>
+        </div>
+      </section>
 
+      <section id="transfer" class="panel hidden">
+        <div class="grid">
+          <div class="card">
+            <h2>Fund Transfer</h2>
+            <form id="transferForm">
+              <label>From Account <select name="fromAccount" required></select></label>
+              <label>Beneficiary <select name="toAccount" required></select></label>
+              <div class="form-grid">
+                <label>Amount <input name="amount" type="number" min="1" step="0.01" required></label>
+                <label>PIN <input name="pin" type="password" pattern="[0-9]{4}" maxlength="4" required></label>
+              </div>
+              <button class="btn primary">Transfer Funds</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Add Beneficiary</h2>
+            <form id="beneficiaryForm">
+              <label>Account Number <input name="accountNumber" required></label>
+              <label>Nickname <input name="nickname"></label>
+              <button class="btn teal">Add Beneficiary</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Beneficiaries</h2>
+          <table><thead><tr><th>Account</th><th>Holder</th><th>Type</th><th>Nickname</th><th></th></tr></thead><tbody id="beneficiariesTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="statements" class="panel hidden">
+        <div class="card">
+          <h2>Mini Statement</h2>
+          <form id="statementForm">
+            <div class="form-grid">
+              <label>Account <select name="accountNumber" required></select></label>
+              <label>PIN <input name="pin" type="password" pattern="[0-9]{4}" maxlength="4" required></label>
+              <label>Range <select name="range"><option value="5">Last 5</option><option value="10">Last 10</option><option value="all">Full History</option></select></label>
+              <label>Sort <select name="sort"><option value="desc">Newest First</option><option value="asc">Oldest First</option></select></label>
+            </div>
+            <button class="btn primary">Load Statement</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="actions" style="justify-content:space-between; margin-bottom:12px;">
+            <h2 style="margin:0;">Transaction History</h2>
+            <button class="btn" id="downloadStatementBtn">Download CSV</button>
+          </div>
+          <table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th><th>Description</th></tr></thead><tbody id="statementTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="profile" class="panel hidden">
+        <div class="grid">
+          <div class="card">
+            <h2>Customer Profile</h2>
+            <div id="profileView" class="grid-3"></div>
+          </div>
           <div>
             <div class="card">
-              <h2>Account Status</h2>
-              <form id="statusForm">
-                <label>Account Number <input name="accountNumber" required placeholder="ACC1001"></label>
-                <label>PIN <input name="pin" type="password" maxlength="4" required placeholder="1234"></label>
-                <div class="actions">
-                  <button class="btn danger" name="statusAction" value="freeze">Freeze</button>
-                  <button class="btn primary" name="statusAction" value="unfreeze">Unfreeze</button>
-                </div>
-              </form>
+              <h2>Edit Profile</h2>
+              <form id="profileForm"></form>
             </div>
-
             <div class="card">
-              <h2>Mini Statement</h2>
-              <form id="statementForm">
-                <label>Account Number <input name="accountNumber" required placeholder="ACC1001"></label>
-                <label>PIN <input name="pin" type="password" maxlength="4" required placeholder="1234"></label>
-                <button class="btn primary">Load Statement</button>
+              <h2>Change Password</h2>
+              <form id="passwordForm">
+                <label>Current Password <input name="currentPassword" type="password" required></label>
+                <label>New Password <input name="newPassword" type="password" required></label>
+                <button class="btn primary">Change Password</button>
               </form>
-              <div id="statementResult" style="margin-top:16px;"></div>
-              <button class="btn hidden" id="downloadStatementBtn" style="margin-top:12px;">Download Statement CSV</button>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="panel hidden" id="auth">
+      <section id="notifications" class="panel hidden">
+        <div class="card">
+          <h2>Notification Center</h2>
+          <table><thead><tr><th>Date</th><th>Subject</th><th>Message</th></tr></thead><tbody id="notificationsTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="admin" class="panel hidden">
+        <div class="metrics">
+          <div class="metric"><label>Customers</label><strong id="aCustomers">0</strong></div>
+          <div class="metric"><label>Deposits</label><strong id="aDeposits">Rs. 0</strong></div>
+          <div class="metric"><label>Withdrawals</label><strong id="aWithdrawals">Rs. 0</strong></div>
+          <div class="metric"><label>Active Accounts</label><strong id="aActive">0</strong></div>
+        </div>
         <div class="grid">
-          <div>
-            <div class="card">
-              <h2>Login</h2>
-              <form id="loginForm">
-                <label>Username <input name="username" required placeholder="ravi"></label>
-                <label>Password <input name="password" type="password" required placeholder="••••••"></label>
-                <button class="btn primary">Login</button>
-              </form>
-            </div>
-            <div class="card">
-              <h2>Register</h2>
-              <form id="registerForm">
-                <label>Username <input name="username" required placeholder="ravi"></label>
-                <label>Email <input name="email" type="email" required placeholder="ravi@example.com"></label>
-                <label>Password <input name="password" type="password" minlength="6" required placeholder="••••••"></label>
-                <button class="btn">Register</button>
-              </form>
-            </div>
+          <div class="card">
+            <h2>Account Freeze Control</h2>
+            <form id="freezeForm">
+              <label>Account <select name="accountNumber" required></select></label>
+              <div class="actions">
+                <button class="btn danger" name="action" value="freeze">Freeze</button>
+                <button class="btn teal" name="action" value="unfreeze">Unfreeze</button>
+              </div>
+            </form>
           </div>
-          <div>
-            <div class="card">
-              <h2>Session</h2>
-              <div id="authStatus" style="margin-bottom:16px;">Not signed in.</div>
-              <button class="btn danger hidden" id="logoutBtn">Logout</button>
-            </div>
+          <div class="card">
+            <h2>Audit Logs</h2>
+            <table><thead><tr><th>Date</th><th>User</th><th>Action</th><th>Status</th></tr></thead><tbody id="auditTable"></tbody></table>
           </div>
+        </div>
+        <div class="card">
+          <h2>Customers</h2>
+          <table><thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Email</th><th>KYC</th><th>Status</th></tr></thead><tbody id="customersTable"></tbody></table>
         </div>
       </section>
     </main>
-  </div>
+  </section>
 
   <div class="toast" id="toast"></div>
 
   <script>
     const state = {
-      accounts: [],
-      transactions: [],
-      summary: {},
-      auth: { username: null, accessToken: null, refreshToken: null }
+      auth: { accessToken: null, refreshToken: null, username: null, roles: [] },
+      summary: {}, accounts: [], transactions: [], beneficiaries: [], profile: null,
+      notifications: [], admin: null, customers: [], audit: [], statement: []
     };
-    let currentStatement = null;
     const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+    let receipt = null;
 
-    document.querySelectorAll('.nav button').forEach(button => {
-      button.addEventListener('click', () => showPanel(button.dataset.panel));
-    });
-    document.getElementById('refreshBtn').addEventListener('click', loadData);
-    document.getElementById('createForm').addEventListener('submit', createAccount);
-    document.getElementById('operationForm').addEventListener('submit', submitOperation);
-    document.getElementById('statusForm').addEventListener('submit', submitStatus);
+    document.querySelectorAll('[data-auth-tab]').forEach(btn => btn.addEventListener('click', () => showAuthTab(btn.dataset.authTab)));
+    document.querySelectorAll('[data-panel]').forEach(btn => btn.addEventListener('click', () => showPanel(btn.dataset.panel)));
+    document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => setMoneyMode(btn.dataset.mode)));
+    document.getElementById('loginForm').addEventListener('submit', login);
+    document.getElementById('registerForm').addEventListener('submit', register);
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+    document.getElementById('refreshBtn').addEventListener('click', loadAll);
+    document.getElementById('createAccountForm').addEventListener('submit', createAccount);
+    document.getElementById('moneyForm').addEventListener('submit', moneyOperation);
+    document.getElementById('transferForm').addEventListener('submit', transferFunds);
+    document.getElementById('beneficiaryForm').addEventListener('submit', addBeneficiary);
     document.getElementById('statementForm').addEventListener('submit', loadStatement);
-    document.getElementById('accountSearch').addEventListener('input', render);
     document.getElementById('downloadStatementBtn').addEventListener('click', downloadStatementCsv);
-    document.getElementById('loginForm').addEventListener('submit', loginUser);
-    document.getElementById('registerForm').addEventListener('submit', registerUser);
-    document.getElementById('logoutBtn').addEventListener('click', logoutUser);
-    document.querySelectorAll('[data-operation]').forEach(button => {
-      button.addEventListener('click', () => selectOperation(button.dataset.operation));
-    });
+    document.getElementById('passwordForm').addEventListener('submit', changePassword);
+    document.getElementById('freezeForm').addEventListener('submit', freezeAccount);
 
-    loadAuthState();
+    restoreSession();
 
-    async function loadData() {
-      if (!state.auth.accessToken) {
-        return;
+    function showAuthTab(tab) {
+      document.querySelectorAll('[data-auth-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.authTab === tab));
+      document.querySelectorAll('[data-auth-panel]').forEach(panel => panel.classList.toggle('hidden', panel.dataset.authPanel !== tab));
+    }
+
+    function showPanel(id) {
+      if (!state.auth.accessToken) return showLogin();
+      document.querySelectorAll('.panel').forEach(panel => panel.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('[data-panel]').forEach(btn => btn.classList.toggle('active', btn.dataset.panel === id));
+      document.getElementById('pageTitle').textContent = title(id);
+      if (id === 'admin') loadAdmin();
+      if (id === 'notifications') loadNotifications();
+    }
+
+    async function login(event) {
+      event.preventDefault();
+      setSubmitting(event.submitter, true, 'Signing in');
+      const body = Object.fromEntries(new FormData(event.target));
+      try {
+        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(body), public: true });
+        state.auth = result;
+        persistAuth();
+        document.getElementById('sessionUser').textContent = `${result.username} (${(result.roles || []).join(', ')})`;
+        showApp();
+        await loadAll();
+        showPanel('dashboard');
+      } finally {
+        setSubmitting(event.submitter, false);
       }
-      const [summary, accounts, transactions] = await Promise.all([
-        fetchJson('/api/summary'),
-        fetchJson('/api/accounts'),
-        fetchJson('/api/transactions')
-      ]);
-      state.summary = summary;
-      state.accounts = accounts;
-      state.transactions = transactions;
-      render();
     }
 
-    function render() {
-      document.getElementById('mAccounts').textContent = state.summary.totalAccounts || 0;
-      document.getElementById('mBalance').textContent = rupees.format(state.summary.totalBalance || 0);
-      document.getElementById('mTransactions').textContent = state.summary.transactionCount || 0;
-      document.getElementById('mFrozen').textContent = state.summary.frozenAccounts || 0;
-
-      renderAccounts('dashboardAccounts', state.accounts.slice(-5));
-      renderAccounts('accountsTable', filteredAccounts(), true);
-      renderTransactions('dashboardTransactions', state.transactions.slice(-5).reverse(), true);
-      renderTransactions('transactionsTable', state.transactions.slice().reverse());
+    async function register(event) {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(event.target));
+      await api('/api/auth/register', { method: 'POST', body: JSON.stringify(body), public: true });
+      toast('Registration completed. Login to continue.');
+      event.target.reset();
+      showAuthTab('login');
     }
 
-    function filteredAccounts() {
-      const query = document.getElementById('accountSearch').value.trim().toLowerCase();
-      if (!query) return state.accounts;
-      return state.accounts.filter(account =>
-        account.accountNumber.toLowerCase().includes(query)
-        || account.accountHolder.toLowerCase().includes(query)
-        || account.accountType.toLowerCase().includes(query)
-      );
-    }
-
-    function renderAccounts(targetId, accounts, withAction = false) {
-      const target = document.getElementById(targetId);
-      if (!accounts.length) {
-        target.innerHTML = `<tr><td colspan="${withAction ? 6 : 5}">No accounts found.</td></tr>`;
-        return;
-      }
-      target.innerHTML = accounts.map(account => `
-        <tr>
-          <td>${account.accountNumber}</td>
-          <td>${account.accountHolder}</td>
-          <td>${account.accountType}</td>
-          <td>${rupees.format(account.balance)}</td>
-          <td><span class="badge ${account.active ? 'active-badge' : 'frozen-badge'}">${account.active ? 'Active' : 'Frozen'}</span></td>
-          ${withAction ? `<td><button class="btn" onclick="prefillStatement('${account.accountNumber}')">Statement</button></td>` : ''}
-        </tr>`).join('');
-    }
-
-    function renderTransactions(targetId, transactions, compact = false) {
-      const target = document.getElementById(targetId);
-      const colspan = compact ? 3 : 6;
-      if (!transactions.length) {
-        target.innerHTML = `<tr><td colspan="${colspan}">No transactions found.</td></tr>`;
-        return;
-      }
-      target.innerHTML = transactions.map(transaction => {
-        const credit = transaction.type === 'DEPOSIT' || transaction.type === 'TRANSFER IN' || transaction.type === 'OPENING';
-        if (compact) {
-          return `<tr><td>${transaction.type}</td><td>${transaction.accountNumber}</td><td class="${credit ? 'credit' : 'debit'}">${rupees.format(transaction.amount)}</td></tr>`;
+    async function logout() {
+      try {
+        if (state.auth.refreshToken) {
+          await api('/api/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken: state.auth.refreshToken }) });
         }
-        return `
-          <tr>
-            <td>${transaction.id}</td>
-            <td>${transaction.accountNumber}</td>
-            <td>${transaction.type}</td>
-            <td class="${credit ? 'credit' : 'debit'}">${rupees.format(transaction.amount)}</td>
-            <td>${rupees.format(transaction.balanceAfter)}</td>
-            <td>${transaction.description}</td>
-          </tr>
-        `;
-      }).join('');
+      } finally {
+        localStorage.removeItem('bankAuth');
+        state.auth = { accessToken: null, refreshToken: null, username: null, roles: [] };
+        showLogin();
+      }
+    }
+
+    async function loadAll() {
+      const refresh = document.getElementById('refreshBtn');
+      setSubmitting(refresh, true, 'Refreshing');
+      try {
+      const base = await Promise.all([
+        api('/api/summary'),
+        api('/api/accounts'),
+        api('/api/transactions'),
+        api('/api/beneficiaries'),
+        api('/api/profile'),
+        api('/api/notifications')
+      ]);
+      [state.summary, state.accounts, state.transactions, state.beneficiaries, state.profile, state.notifications] = base;
+      render();
+      if (isAdmin()) await loadAdmin();
+      } finally {
+        setSubmitting(refresh, false);
+      }
     }
 
     async function createAccount(event) {
       event.preventDefault();
       const result = await postForm('/api/accounts', new FormData(event.target));
-      await finish(result, event.target);
+      toast(result.message || 'Account created');
+      receipt = makeReceipt('OPENING', result.data.accountNumber, null, result.data.balance, result.data.balance, 'SUCCESS');
+      downloadReceiptPdf(receipt);
+      event.target.reset();
+      await loadAll();
     }
 
-    async function loginUser(event) {
-      event.preventDefault();
-      const form = new FormData(event.target);
-      const body = JSON.stringify({
-        username: form.get('username'),
-        password: form.get('password')
-      });
-      const result = await postJson('/api/auth/login', body);
-      if (result && result.accessToken) {
-        setAuthState(result);
-        toast('Logged in successfully');
-        showPanel('dashboard');
-        await loadData();
-      }
-    }
-
-    async function registerUser(event) {
-      event.preventDefault();
-      const form = new FormData(event.target);
-      const body = JSON.stringify({
-        username: form.get('username'),
-        email: form.get('email'),
-        password: form.get('password')
-      });
-      const result = await postJson('/api/auth/register', body);
-      if (result && result.username) {
-        toast('Registered successfully, please login');
-        document.getElementById('registerForm').reset();
-      }
-    }
-
-    async function logoutUser() {
-      if (state.auth.refreshToken) {
-        await postJson('/api/auth/logout', JSON.stringify({ refreshToken: state.auth.refreshToken }));
-      }
-      clearAuthState();
-      toast('Logged out');
-    }
-
-    function setAuthState(result) {
-      state.auth.accessToken = result.accessToken;
-      state.auth.refreshToken = result.refreshToken;
-      state.auth.username = result.username;
-      localStorage.setItem('bankAuth', JSON.stringify(state.auth));
-      showAuthStatus();
-    }
-
-    function clearAuthState() {
-      state.auth = { username: null, accessToken: null, refreshToken: null };
-      localStorage.removeItem('bankAuth');
-      showAuthStatus();
-      showPanel('auth');
-    }
-
-    function loadAuthState() {
-      const stored = localStorage.getItem('bankAuth');
-      if (stored) {
-        try {
-          state.auth = JSON.parse(stored);
-        } catch (_) {
-          state.auth = { username: null, accessToken: null, refreshToken: null };
-        }
-      }
-      showAuthStatus();
-      if (state.auth.accessToken) {
-        loadData().catch(() => {});
-      } else {
-        showPanel('auth');
-      }
-    }
-
-    function showAuthStatus() {
-      const status = document.getElementById('authStatus');
-      const logoutBtn = document.getElementById('logoutBtn');
-      if (state.auth.username) {
-        status.textContent = `Signed in as ${state.auth.username}`;
-        logoutBtn.classList.remove('hidden');
-      } else {
-        status.textContent = 'Not signed in.';
-        logoutBtn.classList.add('hidden');
-      }
-    }
-
-    async function postJson(url, body) {
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(state.auth.accessToken ? { Authorization: `Bearer ${state.auth.accessToken}` } : {}) },
-          body
-        });
-        if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(errorText || `Request failed: ${res.status}`);
-        }
-        return res.json();
-      } catch (err) {
-        toast(err.message || 'Request failed', true);
-        return null;
-      }
-    }
-
-    async function postBody(url, body) {
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(state.auth.accessToken ? { Authorization: `Bearer ${state.auth.accessToken}` } : {}) },
-          body
-        });
-        if (!res.ok) {
-          const errorText = await res.text();
-          if (res.status === 401) {
-            clearAuthState();
-          }
-          throw new Error(errorText || `Request failed: ${res.status}`);
-        }
-        return res.json();
-      } catch (err) {
-        toast(err.message || 'Request failed', true);
-        return null;
-      }
-    }
-
-    async function fetchJson(url) {
-      try {
-        const res = await fetch(url, { headers: state.auth.accessToken ? { Authorization: `Bearer ${state.auth.accessToken}` } : {} });
-        if (!res.ok) {
-          if (res.status === 401) {
-            clearAuthState();
-            throw new Error('Authentication required');
-          }
-          const errorText = await res.text();
-          throw new Error(errorText || `Request failed: ${res.status}`);
-        }
-        return res.json();
-      } catch (err) {
-        toast(err.message || 'Request failed', true);
-        return null;
-      }
-    }
-
-    async function submitOperation(event) {
+    async function moneyOperation(event) {
       event.preventDefault();
       const form = new FormData(event.target);
       const mode = form.get('mode');
       const payload = new URLSearchParams();
-      if (mode === 'transfer') {
-        payload.set('fromAccount', form.get('accountNumber'));
-        payload.set('toAccount', form.get('toAccount'));
-      } else {
-        payload.set('accountNumber', form.get('accountNumber'));
-      }
-      payload.set('pin', form.get('pin'));
+      payload.set('accountNumber', form.get('accountNumber'));
       payload.set('amount', form.get('amount'));
+      if (mode === 'withdraw') payload.set('pin', form.get('pin'));
       const result = await postBody(`/api/${mode}`, payload);
-      await finish(result);
+      toast(result.message);
+      receipt = makeReceipt(mode.toUpperCase(), form.get('accountNumber'), null, form.get('amount'), result.data.balance, 'SUCCESS');
+      downloadReceiptPdf(receipt);
+      event.target.reset();
+      setMoneyMode(mode);
+      await loadAll();
     }
 
-    async function submitStatus(event) {
+    async function transferFunds(event) {
       event.preventDefault();
-      const submitter = event.submitter;
-      const result = await postForm(`/api/${submitter.value}`, new FormData(event.target));
-      await finish(result);
+      const form = new FormData(event.target);
+      const payload = new URLSearchParams();
+      ['fromAccount', 'toAccount', 'amount', 'pin'].forEach(key => payload.set(key, form.get(key)));
+      const result = await postBody('/api/transfer', payload);
+      toast(result.message);
+      receipt = makeReceipt('TRANSFER', form.get('fromAccount'), form.get('toAccount'), form.get('amount'), result.data.balance, 'SUCCESS');
+      downloadReceiptPdf(receipt);
+      event.target.reset();
+      await loadAll();
+    }
+
+    async function addBeneficiary(event) {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(event.target));
+      await api('/api/beneficiaries', { method: 'POST', body: JSON.stringify(body) });
+      toast('Beneficiary added');
+      event.target.reset();
+      await loadAll();
+    }
+
+    async function deleteBeneficiary(id) {
+      await api(`/api/beneficiaries/${id}`, { method: 'DELETE' });
+      toast('Beneficiary deleted');
+      await loadAll();
     }
 
     async function loadStatement(event) {
       event.preventDefault();
-      const result = await postForm('/api/statement', new FormData(event.target));
-      if (!result.success) {
-        toast(result.message, true);
-        return;
+      const form = new FormData(event.target);
+      const payload = new URLSearchParams();
+      payload.set('accountNumber', form.get('accountNumber'));
+      payload.set('pin', form.get('pin'));
+      const result = await postBody('/api/statement', payload);
+      let rows = result.transactions || [];
+      rows = rows.sort((a, b) => form.get('sort') === 'asc' ? new Date(a.createdAt) - new Date(b.createdAt) : new Date(b.createdAt) - new Date(a.createdAt));
+      if (form.get('range') !== 'all') rows = rows.slice(0, Number(form.get('range')));
+      state.statement = rows;
+      renderStatement();
+      toast('Statement loaded');
+    }
+
+    async function changePassword(event) {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(event.target));
+      await api('/api/profile/password', { method: 'POST', body: JSON.stringify(body) });
+      toast('Password changed');
+      event.target.reset();
+    }
+
+    async function saveProfile(event) {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(event.target));
+      state.profile = await api('/api/profile', { method: 'PUT', body: JSON.stringify(body) });
+      toast('Profile updated');
+      renderProfile();
+    }
+
+    async function freezeAccount(event) {
+      event.preventDefault();
+      const action = event.submitter.value;
+      const payload = new URLSearchParams();
+      payload.set('accountNumber', new FormData(event.target).get('accountNumber'));
+      await postBody(`/api/${action}`, payload);
+      toast(action === 'freeze' ? 'Account frozen' : 'Account unfrozen');
+      await loadAll();
+    }
+
+    async function loadAdmin() {
+      if (!isAdmin()) return;
+      const [summary, customers, audit] = await Promise.all([
+        api('/api/admin/summary'),
+        api('/api/admin/customers'),
+        api('/api/admin/audit-logs')
+      ]);
+      state.admin = summary;
+      state.customers = customers;
+      state.audit = audit;
+      renderAdmin();
+    }
+
+    async function loadNotifications() {
+      state.notifications = await api('/api/notifications');
+      renderNotifications();
+    }
+
+    function render() {
+      document.querySelectorAll('[data-admin-only]').forEach(el => el.classList.toggle('hidden', !isAdmin()));
+      document.getElementById('mAccounts').textContent = state.summary.totalAccounts || 0;
+      document.getElementById('mBalance').textContent = rupees.format(state.summary.totalBalance || 0);
+      document.getElementById('mTransactions').textContent = state.summary.transactionCount || 0;
+      document.getElementById('mFrozen').textContent = state.summary.frozenAccounts || 0;
+      renderAccounts();
+      renderTransactions();
+      renderBeneficiaries();
+      renderProfile();
+      renderNotifications();
+      fillAccountSelects();
+      drawChart();
+    }
+
+    function renderAccounts() {
+      const rows = state.accounts.map(account => `
+        <tr><td>${esc(account.accountNumber)}</td><td>${esc(account.accountHolder)}</td><td>${typeLabel(account.accountType)}</td><td>${rupees.format(account.balance)}</td><td>${account.active ? '<span class="badge ok">Active</span>' : '<span class="badge bad">Frozen</span>'}</td></tr>
+      `).join('') || '<tr><td colspan="5">No accounts found.</td></tr>';
+      document.getElementById('accountsTable').innerHTML = rows;
+      document.getElementById('dashboardAccounts').innerHTML = rows;
+    }
+
+    function renderTransactions() {
+      document.getElementById('recentTx').innerHTML = state.transactions.slice(0, 8).map(tx => `
+        <tr><td>${esc(tx.type)}</td><td>${esc(tx.accountNumber || '')}</td><td class="${Number(tx.amount) >= 0 ? 'credit' : 'debit'}">${rupees.format(tx.amount || 0)}</td></tr>
+      `).join('') || '<tr><td colspan="3">No transactions found.</td></tr>';
+    }
+
+    function renderBeneficiaries() {
+      document.getElementById('beneficiariesTable').innerHTML = state.beneficiaries.map(b => `
+        <tr><td>${esc(b.accountNumber)}</td><td>${esc(b.accountHolder)}</td><td>${typeLabel(b.accountType)}</td><td>${esc(b.nickname || '')}</td><td><button class="btn danger" onclick="deleteBeneficiary(${b.id})">Delete</button></td></tr>
+      `).join('') || '<tr><td colspan="5">No beneficiaries found.</td></tr>';
+    }
+
+    function renderProfile() {
+      if (!state.profile) return;
+      const p = state.profile;
+      document.getElementById('profileView').innerHTML = [
+        ['Customer ID', p.customerId], ['Full Name', p.fullName], ['Username', p.username], ['Email', p.email],
+        ['Mobile', p.mobileNumber], ['PAN', p.panNumber], ['Aadhaar', p.aadhaarNumber], ['KYC', p.kycStatus],
+        ['Status', p.accountStatus], ['Created', formatDate(p.accountCreationDate)], ['Address', `${p.address || ''}, ${p.city || ''}`]
+      ].map(([k, v]) => `<div><div class="subtle">${k}</div><strong>${esc(v || '')}</strong></div>`).join('');
+      const form = document.getElementById('profileForm');
+      form.innerHTML = `
+        <label>Full Name <input name="fullName" value="${escAttr(p.fullName)}" required></label>
+        <label>Email <input name="email" type="email" value="${escAttr(p.email)}" required></label>
+        <label>Mobile Number <input name="mobileNumber" value="${escAttr(p.mobileNumber)}" required></label>
+        <label>Address <textarea name="address" required>${esc(p.address || '')}</textarea></label>
+        <div class="form-grid">
+          <label>City <input name="city" value="${escAttr(p.city)}" required></label>
+          <label>State <input name="state" value="${escAttr(p.state)}" required></label>
+          <label>PIN Code <input name="pinCode" value="${escAttr(p.pinCode)}" required></label>
+          <label>Country <input name="country" value="${escAttr(p.country)}" required></label>
+        </div>
+        <button class="btn primary">Save Profile</button>`;
+      form.onsubmit = saveProfile;
+    }
+
+    function renderNotifications() {
+      document.getElementById('notificationsTable').innerHTML = state.notifications.map(n => `
+        <tr><td>${formatDate(n.createdAt)}</td><td>${esc(n.subject)}</td><td>${esc(n.message)}</td></tr>
+      `).join('') || '<tr><td colspan="3">No notifications found.</td></tr>';
+    }
+
+    function renderStatement() {
+      document.getElementById('statementTable').innerHTML = state.statement.map(tx => `
+        <tr><td>${formatDate(tx.createdAt)}</td><td>${esc(tx.type)}</td><td class="${Number(tx.amount) >= 0 ? 'credit' : 'debit'}">${rupees.format(tx.amount || 0)}</td><td>${rupees.format(tx.balanceAfter || 0)}</td><td>${esc(tx.description || '')}</td></tr>
+      `).join('') || '<tr><td colspan="5">No statement rows found.</td></tr>';
+    }
+
+    function renderAdmin() {
+      if (!state.admin) return;
+      document.getElementById('aCustomers').textContent = state.admin.totalCustomers;
+      document.getElementById('aDeposits').textContent = rupees.format(state.admin.totalDeposits || 0);
+      document.getElementById('aWithdrawals').textContent = rupees.format(state.admin.totalWithdrawals || 0);
+      document.getElementById('aActive').textContent = state.admin.activeAccounts;
+      document.getElementById('customersTable').innerHTML = state.customers.map(c => `
+        <tr><td>${c.customerId}</td><td>${esc(c.fullName)}</td><td>${esc(c.username)}</td><td>${esc(c.email)}</td><td><span class="badge ok">${esc(c.kycStatus)}</span></td><td>${esc(c.accountStatus)}</td></tr>
+      `).join('') || '<tr><td colspan="6">No customers found.</td></tr>';
+      document.getElementById('auditTable').innerHTML = state.audit.slice(0, 20).map(a => `
+        <tr><td>${formatDate(a.createdAt)}</td><td>${esc(a.username || '')}</td><td>${esc(a.action)}</td><td><span class="badge ${a.status === 'SUCCESS' ? 'ok' : 'bad'}">${esc(a.status)}</span></td></tr>
+      `).join('') || '<tr><td colspan="4">No audit logs found.</td></tr>';
+    }
+
+    function fillAccountSelects() {
+      const accountOptions = state.accounts.map(a => `<option value="${escAttr(a.accountNumber)}">${esc(a.accountNumber)} - ${typeLabel(a.accountType)}</option>`).join('');
+      document.querySelectorAll('select[name="accountNumber"], select[name="fromAccount"]').forEach(select => select.innerHTML = accountOptions);
+      const beneficiaryOptions = state.beneficiaries.map(b => `<option value="${escAttr(b.accountNumber)}">${esc(b.accountNumber)} - ${esc(b.accountHolder)}</option>`).join('');
+      document.querySelector('select[name="toAccount"]').innerHTML = beneficiaryOptions;
+    }
+
+    function setMoneyMode(mode) {
+      document.querySelector('[name="mode"]').value = mode;
+      document.querySelectorAll('[data-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+      document.getElementById('moneyPinWrap').classList.toggle('hidden', mode !== 'withdraw');
+      document.querySelector('#moneyPinWrap input').required = mode === 'withdraw';
+      document.getElementById('moneySubmit').textContent = mode === 'deposit' ? 'Deposit Money' : 'Withdraw Money';
+    }
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
       }
-      const rows = result.transactions.length
-        ? result.transactions.slice().reverse().map(t => `<tr><td>${t.id}</td><td>${t.type}</td><td>${rupees.format(t.amount)}</td><td>${rupees.format(t.balanceAfter)}</td></tr>`).join('')
-        : '<tr><td colspan="4">No transactions found.</td></tr>';
-      document.getElementById('statementResult').innerHTML = `
-        <strong>${result.account.accountHolder} (${result.account.accountNumber})</strong>
-        <table style="margin-top:10px;">
-          <thead><tr><th>ID</th><th>Type</th><th>Amount</th><th>Balance</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-      currentStatement = result;
-      document.getElementById('downloadStatementBtn').classList.remove('hidden');
-      toast(result.message);
+      if (!options.public && state.auth.accessToken) headers.Authorization = `Bearer ${state.auth.accessToken}`;
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401 && !options.public && !options.retried && state.auth.refreshToken) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) return api(url, { ...options, retried: true });
+      }
+      if (res.status === 401) {
+        showLogin();
+        throw new Error('Your session has expired. Please sign in again.');
+      }
+      if (!res.ok) {
+        let message = await res.text();
+        try { message = JSON.parse(message).error || Object.values(JSON.parse(message))[0] || message; } catch (_) {}
+        toast(message || 'Request failed', true);
+        throw new Error(message);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function refreshAccessToken() {
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: state.auth.refreshToken })
+        });
+        if (!res.ok) return false;
+        state.auth = await res.json();
+        persistAuth();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function postBody(url, body) {
+      return api(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    }
+
+    async function postForm(url, form) {
+      return api(url, { method: 'POST', body: form });
+    }
+
+    function restoreSession() {
+      const stored = localStorage.getItem('bankAuth');
+      if (!stored) return showLogin();
+      try {
+        state.auth = JSON.parse(stored);
+        document.getElementById('sessionUser').textContent = `${state.auth.username} (${(state.auth.roles || []).join(', ')})`;
+        showApp();
+        loadAll().then(() => showPanel('dashboard')).catch(showLogin);
+      } catch (_) {
+        showLogin();
+      }
+    }
+
+    function persistAuth() {
+      localStorage.setItem('bankAuth', JSON.stringify(state.auth));
+    }
+
+    function showLogin() {
+      localStorage.removeItem('bankAuth');
+      document.getElementById('authShell').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+    }
+
+    function showApp() {
+      document.getElementById('authShell').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById('trendChart');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const items = state.transactions.slice(0, 12).reverse();
+      const max = Math.max(1, ...items.map(tx => Math.abs(Number(tx.amount || 0))));
+      ctx.strokeStyle = '#dde3ec';
+      ctx.lineWidth = 1;
+      for (let y = 40; y < 260; y += 44) {
+        ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(870, y); ctx.stroke();
+      }
+      items.forEach((tx, i) => {
+        const x = 45 + i * (820 / Math.max(1, items.length));
+        const h = Math.abs(Number(tx.amount || 0)) / max * 180;
+        ctx.fillStyle = Number(tx.amount) >= 0 ? '#137b73' : '#b03a48';
+        ctx.fillRect(x, 240 - h, 36, h);
+      });
+    }
+
+    function makeReceipt(type, sender, receiver, amount, balance, status) {
+      return { id: Date.now(), type, date: new Date(), sender, receiver, amount, balance, status };
+    }
+
+    function downloadReceiptPdf(r) {
+      if (!window.jspdf) return;
+      const doc = new window.jspdf.jsPDF();
+      doc.setFontSize(18); doc.text('Advanced Java Bank Receipt', 20, 22);
+      doc.setFontSize(11);
+      [
+        ['Transaction ID', r.id], ['Transaction Type', r.type], ['Date', r.date.toLocaleDateString()],
+        ['Time', r.date.toLocaleTimeString()], ['Sender Account', r.sender || '-'], ['Receiver Account', r.receiver || '-'],
+        ['Amount', rupees.format(r.amount || 0)], ['Balance After', rupees.format(r.balance || 0)], ['Status', r.status]
+      ].forEach(([k, v], i) => doc.text(`${k}: ${v}`, 20, 42 + i * 10));
+      doc.save(`receipt-${r.id}.pdf`);
     }
 
     function downloadStatementCsv() {
-      if (!currentStatement) return;
-      const rows = [
-        ['Transaction ID', 'Account Number', 'Type', 'Amount', 'Balance After', 'Description'],
-        ...currentStatement.transactions.map(t => [
-          t.id,
-          t.accountNumber,
-          t.type,
-          t.amount,
-          t.balanceAfter,
-          t.description
-        ])
-      ];
-      const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
+      const rows = [['Date', 'Type', 'Amount', 'Balance After', 'Description'], ...state.statement.map(tx => [formatDate(tx.createdAt), tx.type, tx.amount, tx.balanceAfter, tx.description])];
+      const csv = rows.map(row => row.map(v => `"${String(v || '').replaceAll('"', '""')}"`).join(',')).join('\n');
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `${currentStatement.account.accountNumber}-statement.csv`;
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      link.download = 'statement.csv';
       link.click();
       URL.revokeObjectURL(link.href);
     }
 
-    async function finish(result, form) {
-      toast(result.message, !result.success);
-      if (result.success) {
-        if (form) form.reset();
-        await loadData();
+    function isAdmin() { return (state.auth.roles || []).includes('ADMIN'); }
+    function title(value) { return value.charAt(0).toUpperCase() + value.slice(1); }
+    function typeLabel(type) { return ({ SAVINGS: 'Savings', CURRENT: 'Current', FIXED_DEPOSIT: 'Fixed Deposit' }[type] || type || ''); }
+    function formatDate(value) { return value ? new Date(value).toLocaleString() : ''; }
+    function esc(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch])); }
+    function escAttr(value) { return esc(value).replaceAll('`', '&#096;'); }
+    function setSubmitting(button, busy, label) {
+      if (!button) return;
+      if (busy) {
+        button.dataset.label = button.textContent;
+        button.textContent = label || 'Working';
+        button.disabled = true;
+        button.classList.add('loading');
+      } else {
+        button.textContent = button.dataset.label || button.textContent;
+        button.disabled = false;
+        button.classList.remove('loading');
       }
     }
-
-    function selectOperation(mode) {
-      document.querySelector('[name="mode"]').value = mode;
-      document.getElementById('toLabel').classList.toggle('hidden', mode !== 'transfer');
-      document.getElementById('pinLabel').classList.toggle('hidden', mode === 'deposit');
-      document.getElementById('operationSubmit').textContent = {
-        deposit: 'Deposit Money',
-        withdraw: 'Withdraw Money',
-        transfer: 'Transfer Money'
-      }[mode];
-      document.querySelectorAll('[data-operation]').forEach(button => {
-        button.classList.toggle('primary', button.dataset.operation === mode);
-      });
-    }
-
-    function showPanel(panelId) {
-      document.querySelectorAll('.panel').forEach(panel => panel.classList.add('hidden'));
-      document.getElementById(panelId).classList.remove('hidden');
-      document.querySelectorAll('.nav button').forEach(button => button.classList.toggle('active', button.dataset.panel === panelId));
-      document.getElementById('pageTitle').textContent = panelId.charAt(0).toUpperCase() + panelId.slice(1);
-    }
-
-    function prefillStatement(accountNumber) {
-      showPanel('operations');
-      document.querySelector('#statementForm [name="accountNumber"]').value = accountNumber;
-      document.querySelector('#statementForm [name="pin"]').focus();
-    }
-
     let toastTimer;
     function toast(message, error = false) {
-      const element = document.getElementById('toast');
-      element.textContent = message || 'Action completed.';
-      element.classList.toggle('error', error);
-      element.classList.add('show');
+      const el = document.getElementById('toast');
+      el.textContent = message || 'Done';
+      el.classList.toggle('error', error);
+      el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => element.classList.remove('show'), 3200);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
     }
-
-    selectOperation('deposit');
-    loadData().catch(error => toast(error.message, true));
   </script>
 </body>
 </html>

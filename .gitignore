@@ -5,3 +5,5 @@ exports/
 *.iml
 out/
 build/
+target/
+.tools/
